@@ -1,13 +1,17 @@
-export const FilterButtons = ({filter, setFilter}) => {
+import {useDispatch} from "react-redux";
+import {setFilterAC} from "./redux/actions.js";
+
+export const FilterButtons = ({filter}) => {
+    const dispatch = useDispatch();
 
     const handleClearFilter=()=>{
-        setFilter('all')
+        dispatch(setFilterAC('all'))
     }
     const handleActiveTasksFilter=()=>{
-        setFilter('active')
+        dispatch(setFilterAC('active'))
     }
     const handleDoneTasksFilter=()=>{
-        setFilter('done')
+        dispatch(setFilterAC('done'))
     }
 
     return (

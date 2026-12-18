@@ -13,3 +13,5 @@ export const setIsCheckingAuthAC = (hasToken) => ({ type: 'SET_IS_CHECKING_AUTH'
 export const setUsernameAC = (username) => ({ type: 'SET_USERNAME', payload: username });
 export const setAuthErrorAC = (error) => ({ type: 'SET_AUTH_ERROR', payload: error });
 export const setAuthIsLoadingAC = (isLoading) => ({ type: 'SET_AUTH_IS_LOADING', payload: isLoading });
+
+export const setFilterAC = (filter) => ({ type: 'SET_FILTER', payload: filter });

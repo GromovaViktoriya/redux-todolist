@@ -3,11 +3,11 @@ import {InputTaskForm} from "./InputTaskForm.jsx";
 import {TasksList} from "./TasksList.jsx";
 import {FilterButtons} from "./FilterButtons.jsx";
 import {Footer} from "./Footer.jsx";
-import {useState} from "react";
 import {useTasksApi} from "./hooks/useTasksApi.js";
+import {useSelector} from "react-redux";
 
 export const TodolistPage = () => {
-    const [filter, setFilter] = useState('all')
+    const filter = useSelector(state => state.filter.filter);
     const {
         tasks,
         createTaskHandler,
@@ -57,7 +57,7 @@ export const TodolistPage = () => {
             }
             {error && <p className='error-message'>{error}</p>}
 
-            <FilterButtons setFilter={setFilter} filter={filter}/>
+            <FilterButtons filter={filter}/>
             <Footer taskLength={activeTasksLength}
                     deleteFinishedTasks={deleteFinishedTasksHandler}
             />

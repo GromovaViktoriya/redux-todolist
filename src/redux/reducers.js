@@ -1,12 +1,12 @@
 const hasToken = () => Boolean(localStorage.getItem('token'));
 
-let initialValueTasks = {
+const initialValueTasks = {
     tasks: [],
     isLoading: false,
     error: null,
 };
 
-let initialValueAuth = {
+const initialValueAuth = {
     isAuth: false,
     isCheckingAuth: hasToken(),
     username: '',
@@ -14,18 +14,29 @@ let initialValueAuth = {
     error: null
 }
 
-export const tasksReducer = (state=initialValueTasks, action) => {
+const initialValueFilters = {
+    filter: 'all',
+}
+
+export const tasksReducer = (state = initialValueTasks, action) => {
     switch (action.type) {
         case 'CREATE_TASK':
             return {...state, tasks: [action.payload, ...state.tasks]};
         case 'DELETE_TASK':
-            return {...state, tasks: state.tasks.filter((task) => task.id !== action.payload) };
+            return {...state, tasks: state.tasks.filter((task) => task.id !== action.payload)};
         case 'UPDATE_TASK_TITLE':
-            return {...state, tasks: state.tasks.map((task) => task.id === action.payload.id ? {...task, title: action.payload.title} : task) };
+            return {...state,
+                tasks: state.tasks.map((task) => task.id === action.payload.id ? {
+                    ...task,
+                    title: action.payload.title
+                } : task)
+            };
         case 'TOGGLE_TASK_STATUS':
-            return {...state, tasks: state.tasks.map((task) => task.id === action.payload
+            return {
+                ...state, tasks: state.tasks.map((task) => task.id === action.payload
                     ? {...task, completed: !task.completed}
-                    : task) };
+                    : task)
+            };
         case 'SET_TASKS':
             return {...state, tasks: action.payload};
         case 'DELETE_FINISHED_TASKS':
@@ -39,7 +50,7 @@ export const tasksReducer = (state=initialValueTasks, action) => {
     }
 }
 
-export const authReducer = (state=initialValueAuth, action) => {
+export const authReducer = (state = initialValueAuth, action) => {
     switch (action.type) {
         case 'SET_IS_AUTH':
             return {...state, isAuth: action.payload};
@@ -51,6 +62,15 @@ export const authReducer = (state=initialValueAuth, action) => {
             return {...state, error: action.payload};
         case 'SET_AUTH_IS_LOADING':
             return {...state, isLoading: action.payload};
+        default:
+            return state;
+    }
+}
+
+export const filterReducer = (state = initialValueFilters, action) => {
+    switch (action.type) {
+        case 'SET_FILTER':
+            return {...state, filter: action.payload};
         default:
             return state;
     }

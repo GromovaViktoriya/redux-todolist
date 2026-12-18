@@ -1,18 +1,20 @@
-import dispatcher from './dispatcher';
-
 const hasToken = () => Boolean(localStorage.getItem('token'));
-let state = {
+
+let initialValueTasks = {
     tasks: [],
-    isLoading: true,
+    isLoading: false,
     error: null,
+};
+
+let initialValueAuth = {
     isAuth: false,
     isCheckingAuth: hasToken(),
     username: '',
-};
+    isLoading: false,
+    error: null
+}
 
-const listeners = new Set();
-
-function reduce(state, action) {
+export const tasksReducer = (state=initialValueTasks, action) => {
     switch (action.type) {
         case 'CREATE_TASK':
             return {...state, tasks: [action.payload, ...state.tasks]};
@@ -32,28 +34,24 @@ function reduce(state, action) {
             return {...state, error: action.payload};
         case 'SET_IS_LOADING':
             return {...state, isLoading: action.payload};
+        default:
+            return state;
+    }
+}
+
+export const authReducer = (state=initialValueAuth, action) => {
+    switch (action.type) {
         case 'SET_IS_AUTH':
             return {...state, isAuth: action.payload};
         case 'SET_IS_CHECKING_AUTH':
             return {...state, isCheckingAuth: action.payload};
         case 'SET_USERNAME':
             return {...state, username: action.payload};
+        case 'SET_AUTH_ERROR':
+            return {...state, error: action.payload};
+        case 'SET_AUTH_IS_LOADING':
+            return {...state, isLoading: action.payload};
         default:
             return state;
     }
 }
-
-dispatcher.register((action) => {
-    const nextState = reduce(state, action);
-    if (nextState === state) return;
-    state = nextState;
-    listeners.forEach((listener) => listener());
-});
-
-export const store = {
-    getState: () => state,
-    subscribe(listener) {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-    },
-};

@@ -1,41 +1,40 @@
 import './app.css'
 import {Routing} from "./Routing.jsx";
-import {useEffect, useState} from "react";
+import {useEffect} from "react";
 import {useNavigate} from "react-router";
 import {me} from "./api/API.js";
-import {useStore} from "./flux/useStore.js";
-import dispatcher from "./flux/dispatcher.js";
-import {setIsAuthAC, setIsCheckingAuthAC, setUsernameAC} from "./flux/actions.js";
+import {setIsAuthAC, setIsCheckingAuthAC, setUsernameAC, setAuthErrorAC} from "./redux/actions.js";
+import {useDispatch, useSelector} from "react-redux";
 
 const hasToken = () => Boolean(localStorage.getItem('token'));
 
 function App() {
-    const username = useStore((state) => state.username);
-    const isAuth = useStore((state) => state.isAuth);
-    const isCheckingAuth = useStore((state) => state.isCheckingAuth);
+    const username = useSelector((state) => state.auth.username);
+    const isAuth = useSelector((state) => state.auth.isAuth);
+    const isCheckingAuth = useSelector((state) => state.auth.isCheckingAuth);
+    const error =  useSelector((state) => state.auth.error);
+    const dispatch = useDispatch();
 
-    const [error, setError] = useState(null);
     const navigate = useNavigate();
-
 
     const getMe = async () => {
         try {
             const res = await me();
-            setError(null);
-            dispatcher.dispatch(setUsernameAC(res.name));
-            dispatcher.dispatch(setIsAuthAC(true));
+            dispatch(setAuthErrorAC(null));
+            dispatch(setUsernameAC(res.name));
+            dispatch(setIsAuthAC(true));
         } catch (err) {
             if (err.response?.status === 401) {
                 localStorage.removeItem('token');
-                dispatcher.dispatch(setIsAuthAC(false));
-                dispatcher.dispatch(setUsernameAC(''));
+                dispatch(setIsAuthAC(false));
+                dispatch(setUsernameAC(''));
 
             } else {
-                setError(err.message);
-                dispatcher.dispatch(setIsAuthAC(true));
+                dispatch(setAuthErrorAC(err.message));
+                dispatch(setIsAuthAC(true));
             }
         } finally {
-            dispatcher.dispatch(setIsCheckingAuthAC(false));
+            dispatch(setIsCheckingAuthAC(false));
         }
     };
 
@@ -47,9 +46,9 @@ function App() {
 
     const handleLogout = () => {
         localStorage.removeItem('token');
-        dispatcher.dispatch(setIsAuthAC(false));
-        dispatcher.dispatch(setUsernameAC(''));
-        setError(null);
+        dispatch(setIsAuthAC(false));
+        dispatch(setUsernameAC(''));
+        dispatch(setAuthErrorAC(null));
         navigate('/login');
     }
 

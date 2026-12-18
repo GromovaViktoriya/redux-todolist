@@ -40,25 +40,24 @@ export const Task = ({task, deleteTask, editTask, isDoneChecked}) => {
         if (e.key === "Escape") handleCancel();
     }
 
-
-    return (
-        <div className='task'>
-            <div className={'taskCheckBlock'}>
-                <input type='checkbox' checked={task.completed} onChange={handleIsDone}/>
+        return (
+            <div className='task'>
+                <div className={'taskCheckBlock'}>
+                    <input type='checkbox' checked={task.completed} onChange={handleIsDone}/>
+                    {isEdited
+                        ? <input type="text" value={newTitle} className='input-text' onChange={handleNewTitle}
+                                 onKeyDown={handleKeyDown} onBlur={handleCancel} autoFocus/>
+                        : <p className={`task-title ${task.completed ? 'checked' : ''}`}
+                             onDoubleClick={openEdit}>{task.title}</p>
+                    }
+                </div>
                 {isEdited
-                    ? <input type="text" value={newTitle} className='input-text' onChange={handleNewTitle}
-                             onKeyDown={handleKeyDown} onBlur={handleCancel} autoFocus/>
-                    : <p className={`task-title ${task.completed ? 'checked' : ''}`}
-                         onDoubleClick={openEdit}>{task.title}</p>
+                    ? <button className='taskBtn'
+                              onClick={handleSave}
+                              onMouseDown={(e) => e.preventDefault()}>Save</button>
+                    : <button className='taskBtn' onClick={openEdit}>✏️</button>
                 }
+                <button className='taskBtn' onClick={handleDelete}>🗑️</button>
             </div>
-            {isEdited
-                ? <button className='taskBtn'
-                          onClick={handleSave}
-                          onMouseDown={(e) => e.preventDefault()}>Save</button>
-                : <button className='taskBtn' onClick={openEdit}>✏️</button>
-            }
-            <button className='taskBtn' onClick={handleDelete}>🗑️</button>
-        </div>
-    )
+        )
 }

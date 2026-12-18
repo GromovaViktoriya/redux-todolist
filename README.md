@@ -1,98 +1,187 @@
-# Todo App (React + Custom Flux)
+# Todo App (React + Redux)
 
-Приложение для управления списком задач с авторизацией (регистрация, вход, проверка сессии) и собственной реализацией архитектуры **Flux** на базе React-хука `useSyncExternalStore`.
-![img.png](img.png)
+Приложение для управления списком задач с авторизацией, фильтрацией и управлением состоянием на **классическом Redux** (`redux` + `react-redux`) без использования Redux Toolkit.![img.png](img.png)
 ## Стек
 
 - **React** + **React Router**
-- **Custom Flux** (`Dispatcher`, `Store`, `Action Creators`, `useStore`)
+- **Redux** (`legacy_createStore`, `combineReducers`) + **React Redux** (`Provider`, `useSelector`, `useDispatch`)
 - **Axios** (взаимодействие с REST API и перехватчик для Bearer-токена)
 - **Vite**
-
 ---
 
-## Схема Flux-потока данных
+## Схема потока данных и файлов Redux
 
-В Flux данные всегда движутся **в одном направлении** (однонаправленный поток данных). Представление (View) никогда не изменяет состояние напрямую — любое изменение проходит через Action, Dispatcher и Store:
+В Redux данные также движутся по **однонаправленному кругу**: компонент не меняет состояние напрямую, а отправляет Action через `useDispatch`. В отличие от классического Flux, здесь нет отдельного `Dispatcher` — эту роль берёт на себя сам `Store`, передавая текущее состояние и action в чистые функции-редьюсеры.
 
 ```text
-┌──────────────────────────────────────────────────────────────────────┐
-│                                                                      │
-│    ┌───────────────┐   1. Событие (клик / ответ API)                 │
-│    │     View      │ ──────────────────────────────────┐             │
-│    │ (React + хуки)│                                   ▼             │
-│    └───────▲───────┘                          ┌─────────────────┐    │
-│            │                                  │  Action Creator │    │
-│            │ 5. Ре-рендер                     │  (actions.js)   │    │
-│            │    через useStore                └────────┬────────┘    │
-│            │    (useSyncExternalStore)                 │ 2. Action   │
-│            │                                           │ {type, payload}
-│            │                                           ▼             │
-│    ┌───────┴───────┐        3. dispatch(action) ┌─────────────┐      │
-│    │     Store     │ ◄───────────────────────── │ Dispatcher  │      │
-│    │  (store.js)   │                            │(dispatcher) │      │
-│    └───────────────┘                            └─────────────┘      │
-│      4. reduce(state, action)                                        │
-│         обновляет state и                                            │
-│         уведомляет listeners                                         │
-│                                                                      │
-└──────────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────┐
+│                                                                            │
+│   ┌─────────────────────┐  1. Событие (клик / ответ API)                   │
+│   │        View         │ ───────────────────────────────────┐             │
+│   │ (React-компоненты / │                                    ▼             │
+│   │   useTasksApi.js)   │                         ┌─────────────────────┐  │
+│   └──────────▲──────────┘                         │   Action Creator    │  │
+│              │  4. Ре-рендер через useSelector    │  (redux/actions.js) │  │
+│              │     (внутри <Provider>)            └──────────┬──────────┘  │
+│              │                        2. useDispatch(action) │             │
+│              │                             { type, payload } ▼             │
+│   ┌──────────┴──────────┐     3. Новый state      ┌─────────────────────┐  │
+│   │        Store        │ ◄────────────────────── │      Reducers       │  │
+│   │  (redux/store.js)   │   (combineReducers)     │ (redux/reducers.js) │  │
+│   │ legacy_createStore  │                         │ tasks, auth, filter │  │
+│   └─────────────────────┘                         └─────────────────────┘  │
+│                                                                            │
+└────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### Пример пути данных (удаление задачи)
+### Пример пути данных (переключение фильтра задач)
 
-1. Пользователь нажимает кнопку удаления во **View** → вызывается `deleteTaskHandler(id)` из `useTasksApi`.
-2. После успешного `DELETE /api/todos/:id` создаётся объект действия через `deleteTaskAC(id)` → `{ type: 'DELETE_TASK', payload: id }`.
-3. `dispatcher.dispatch(...)` передаёт это действие всем зарегистрированным обработчикам.
-4. **Store** запускает функцию `reduce(state, action)`, создаёт новый объект состояния без удалённой задачи и оповещает подписчиков (`listeners`).
-5. Хук `useStore` получает уведомление через `useSyncExternalStore`, сверяет выбранную часть состояния и обновляет **View**.
+1. Пользователь нажимает кнопку «Активные» в **`FilterButtons.jsx`** (View).
+2. Вызывается `dispatch(setFilterAC('active'))` — функция из **`redux/actions.js`** создаёт объект `{ type: 'SET_FILTER', payload: 'active' }`, а `useDispatch()` отправляет его в store.
+3. **`redux/store.js`** передаёт текущее состояние и action в корневой редьюсер (`combineReducers`), который прогоняет его через **`redux/reducers.js`** (`tasksReducer`, `authReducer`, `filterReducer`).
+4. `filterReducer` распознаёт `'SET_FILTER'` и возвращает новый объект состояния `{ filter: 'active' }`, который сохраняется в **Store**.
+5. **`TodolistPage.jsx`** подписан на эту ветку через `useSelector(state => state.filter.filter)` (благодаря `<Provider store={store}>` в `main.jsx`), получает новое значение и перерисовывает отфильтрованный список задач.
 
----
 
-## Роли компонентов Flux в проекте
+### Структура состояния в Store (`src/redux/store.js`)
 
-### 1. Action (`src/flux/actions.js`)
-Обычный JS-объект, описывающий **что именно произошло** в приложении. Состоит из обязательного типа `type` и данных `payload`.  
-Для удобства создания таких объектов используются **Action Creators** (`*AC`):
-- Работа с задачами: `setTasksAC`, `createTaskAC`, `updateTaskAC`, `deleteTaskAC`, `toggleTaskStatusAC`, `deleteFinishedTasksAC`.
-- Состояние загрузки и ошибок: `setIsLoadingAC`, `setErrorAC`.
-- Авторизация: `setIsAuthAC`, `setIsCheckingAuthAC`, `setUsernameAC`.
+Корневой редьюсер собран с помощью `combineReducers` и делит состояние на три независимые ветки:
 
-### 2. Dispatcher (`src/flux/dispatcher.js`)
-Центральный узел (единый экземпляр класса `Dispatcher`), через который проходят **все** действия в приложении.
-- `register(callback)` — позволяет Store подписаться на получение всех действий.
-- `dispatch(action)` — синхронно рассылает переданный Action всем зарегистрированным обработчикам.
-
-Dispatcher не хранит данные и не знает бизнес-логику — он лишь гарантирует единую точку входа для всех обновлений.
-
-### 3. Store (`src/flux/store.js`)
-Единый источник истины (Single Source of Truth), в котором хранится общее состояние приложения (`tasks`, `isLoading`, `error`, `isAuth`, `isCheckingAuth`, `username`).
-- Регистрирует свой обработчик в `dispatcher`.
-- Обновляет состояние **иммутабельно** через чистую функцию `reduce(state, action)` (возвращает новый объект состояния, не мутируя старый).
-- Хранит список подписчиков в `Set` и уведомляет их только в том случае, если состояние действительно изменилось (`nextState !== state`).
-- Предоставляет минимальный интерфейс чтения и подписки: `getState()` и `subscribe(listener)`.
-
-### 4. View (`App.jsx`, `useTasksApi.js`, `flux/useStore.js` и UI-компоненты)
-Слой отображения и взаимодействия с пользователем.
-- Подключается к Store через кастомный хук `useStore(selector)`, построенный на React API `useSyncExternalStore`. Селектор (например, `(state) => state.tasks`) позволяет компоненту подписываться только на нужный ему срез данных.
-- Не меняет Store напрямую — при действиях пользователя или ответах от сервера (`API.js`) вызывает `dispatcher.dispatch(...)`.
+```text
+store (getState)
+├── tasks  (tasksReducer)  ──► { tasks, isLoading, error }
+├── auth   (authReducer)   ──► { isAuth, isCheckingAuth, username, isLoading, error }
+└── filter (filterReducer) ──► { filter } // 'all' | 'active' | 'done'
+```
 
 ---
 
-## Чем Flux отличается от обычного локального `useState`
+## Пример Action
 
-| Критерий | Локальный `useState` | Архитектура Flux |
-| :--- | :--- | :--- |
-| **Где живёт состояние** | Внутри конкретного React-компонента и привязано к его жизненному циклу. | Вне дерева компонентов, в централизованном Store. |
-| **Передача данных** | Сверху вниз через props (при большой вложенности возникает *prop drilling*). | Любой компонент на любой глубине читает нужные данные напрямую через `useStore`. |
-| **Способ обновления** | Произвольные вызовы `setState` в любом месте компонента. | Строго формализованный путь: `Action → Dispatcher → Store → View`. |
-| **Разделение ответственности** | Логика изменения состояния и рендер часто смешаны в одном компоненте. | Бизнес-логика обновлений изолирована в `reduce` (Store), а компоненты отвечают за UI. |
-| **Предсказуемость и отладка** | Сложнее отследить, откуда и почему изменилось состояние в большом приложении. | Каждое изменение описано конкретным Action-типом и проходит через одну точку (`Dispatcher`). |
+**Action** — это обычный JavaScript-объект, который описывает, *что именно* произошло в приложении. У него обязательно есть поле `type` и (при необходимости) полезная нагрузка `payload`.
 
-### Почему в проекте используются оба подхода
+Чтобы не собирать такие объекты вручную в компонентах, в `src/redux/actions.js` описаны **Action Creators** — функции, возвращающие готовый action:
 
-Flux не обязан полностью заменять `useState` — в этом проекте они разделены по зоне ответственности:
-- **Flux Store** хранит **общее состояние приложения**, которое нужно разным экранам и компонентам: статус авторизации (`isAuth`, `username`) и список задач (`tasks`, `isLoading`, `error`).
-- **Локальный `useState`** оставлен для **изолированного UI-состояния** конкретной формы — например, `error` и `isLoading` в `LoginPage` и `AuthPage`. Эти данные не нужны остальному приложению и должны сбрасываться сразу после размонтирования страницы.
+```javascript
+// Action Creator (src/redux/actions.js)
+export const updateTaskAC = ({ id, title }) => ({
+    type: 'UPDATE_TASK_TITLE',
+    payload: { id, title },
+});
+
+export const setFilterAC = (filter) => ({
+    type: 'SET_FILTER',
+    payload: filter,
+});
+```
+
+При вызове `updateTaskAC({ id: 5, title: 'Купить молоко' })` создаётся сам объект action, который затем передаётся в `dispatch`:
+
+```javascript
+{
+    type: 'UPDATE_TASK_TITLE',
+    payload: {
+        id: 5,
+        title: 'Купить молоко',
+    },
+}
+```
+
+---
+
+## Пример Reducer
+
+**Reducer** — это чистая функция `(state, action) => newState`. Она принимает текущую ветку состояния и action, а возвращает **новый** объект состояния, не мутируя исходный. Если `action.type` не относится к этому редьюсеру, ветка `default` возвращает прежний `state` без изменений.
+
+Пример из `src/redux/reducers.js`:
+
+```javascript
+const initialValueTasks = {
+    tasks: [],
+    isLoading: false,
+    error: null,
+};
+
+export const tasksReducer = (state = initialValueTasks, action) => {
+    switch (action.type) {
+        case 'CREATE_TASK':
+            return { ...state, tasks: [action.payload, ...state.tasks] };
+        case 'DELETE_TASK':
+            return {
+                ...state,
+                tasks: state.tasks.filter((task) => task.id !== action.payload),
+            };
+        case 'UPDATE_TASK_TITLE':
+            return {
+                ...state,
+                tasks: state.tasks.map((task) =>
+                    task.id === action.payload.id
+                        ? { ...task, title: action.payload.title }
+                        : task
+                ),
+            };
+        case 'TOGGLE_TASK_STATUS':
+            return {
+                ...state,
+                tasks: state.tasks.map((task) =>
+                    task.id === action.payload
+                        ? { ...task, completed: !task.completed }
+                        : task
+                ),
+            };
+        case 'SET_TASKS':
+            return { ...state, tasks: action.payload };
+        case 'DELETE_FINISHED_TASKS':
+            return {
+                ...state,
+                tasks: state.tasks.filter((task) => !action.payload.has(task.id)),
+            };
+        case 'SET_ERROR':
+            return { ...state, error: action.payload };
+        case 'SET_IS_LOADING':
+            return { ...state, isLoading: action.payload };
+        default:
+            return state;
+    }
+};
+```
+---
+
+## Что делают `Provider`, `useSelector` и `useDispatch`
+
+Библиотека `react-redux` связывает независимый от React Redux-store с деревом компонентов через три основных инструмента:
+
+### `Provider`
+Компонент-обёртка, который передаёт `store` через React Context всему приложению, чтобы любые вложенные компоненты могли обращаться к состоянию без проброса пропсов (*prop drilling*).
+
+```jsx
+// src/main.jsx
+<Provider store="{store}">
+    <App/>
+</Provider>
+```
+
+### `useSelector`
+Хук для **чтения** данных из Redux-store и подписки на их изменения. Принимает функцию-селектор `(state) => ...` и вызывает перерисовку компонента только тогда, когда изменилось именно выбранное значение.
+
+```javascript
+// src/TodolistPage.jsx
+const filter = useSelector((state) => state.filter.filter);
+
+// src/hooks/useTasksApi.js
+const tasks = useSelector((state) => state.tasks.tasks);
+```
+
+### `useDispatch`
+Хук, возвращающий ссылку на функцию `store.dispatch`. Через неё компоненты и хуки **отправляют actions** в store, запуская обновление состояния через редьюсеры.
+
+```javascript
+// src/FilterButtons.jsx
+const dispatch = useDispatch();
+
+const handleActiveTasksFilter = () => {
+    dispatch(setFilterAC('active'));
+};
+```
 
 ---

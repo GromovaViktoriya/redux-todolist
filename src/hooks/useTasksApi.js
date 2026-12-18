@@ -30,10 +30,13 @@ export const useTasksApi = () => {
 
     const finishLoading = () => dispatch(setIsLoadingAC(false))
 
-    const fetchTasks = () => getTasks().then(handleTasksLoaded, handleTasksError).finally(finishLoading)
+    const fetchTasks = () => {
+        dispatch(setIsLoadingAC(true));
+        return getTasks().then(handleTasksLoaded, handleTasksError).finally(finishLoading);
+    };
 
     useEffect(() => {
-        getTasks().then(handleTasksLoaded, handleTasksError).finally(finishLoading)
+        fetchTasks();
     }, [])
 
     const createTaskHandler = async (body) => {
@@ -86,11 +89,9 @@ export const useTasksApi = () => {
         }
         dispatch(setErrorAC(null))
         const results = await Promise.allSettled(tasksToDelete.map(task => deleteTask(task.id)))
-        const deletedIds = new Set(
-            tasksToDelete
-                .filter((_, i) => results[i].status === 'fulfilled')
-                .map(task => task.id)
-        )
+        const deletedIds = tasksToDelete
+            .filter((_, i) => results[i].status === 'fulfilled')
+            .map((task) => task.id);
         dispatch(deleteFinishedTasksAC(deletedIds))
 
         const failed = results.find(result => result.status === 'rejected')

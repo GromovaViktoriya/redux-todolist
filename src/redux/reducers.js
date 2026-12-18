@@ -40,7 +40,7 @@ export const tasksReducer = (state = initialValueTasks, action) => {
         case 'SET_TASKS':
             return {...state, tasks: action.payload};
         case 'DELETE_FINISHED_TASKS':
-            return {...state, tasks: state.tasks.filter((task) => !action.payload.has(task.id))};
+            return {...state, tasks: state.tasks.filter((task) => !action.payload.includes(task.id))};
         case 'SET_ERROR':
             return {...state, error: action.payload};
         case 'SET_IS_LOADING':

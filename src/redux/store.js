@@ -1,12 +1,13 @@
-import {combineReducers, legacy_createStore} from "redux";
+import {applyMiddleware, combineReducers, createStore} from "redux";
 import {authReducer, filterReducer, tasksReducer} from "./reducers.js";
+import {thunk} from "redux-thunk";
 
-const store = legacy_createStore(
-    combineReducers({
-        tasks: tasksReducer,
-        auth: authReducer,
-        filter: filterReducer,
-    })
-);
+const rootReducer = combineReducers({
+    tasks: tasksReducer,
+    auth: authReducer,
+    filter: filterReducer,
+})
+
+const store = createStore(rootReducer, applyMiddleware(thunk));
 
 export default store;

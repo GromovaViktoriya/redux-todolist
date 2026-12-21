@@ -1,8 +1,8 @@
 import {Link, useNavigate} from "react-router";
-import {Header} from "./Header.jsx";
+import {Title} from "./Title.jsx";
 import {register} from "./api/API.js";
 import {useDispatch, useSelector} from "react-redux";
-import {setAuthErrorAC, setAuthIsLoadingAC} from "./redux/actions.js";
+import {handleSubmitThunk} from "./redux/thunks.js";
 
 export const AuthPage = ({onAuthSuccess}) => {
     const isLoading = useSelector((state) => state.auth.isLoading);
@@ -14,25 +14,12 @@ export const AuthPage = ({onAuthSuccess}) => {
         e.preventDefault()
         const formData = new FormData(e.currentTarget);
         const data = Object.fromEntries(formData);
-        try {
-            dispatch(setAuthErrorAC(null));
-            dispatch(setAuthIsLoadingAC(true));
-            const res = await register(data)
-            localStorage.setItem("token", res.access_token);
-            await onAuthSuccess();
-            navigate('/todolist', { replace: true });
-
-        } catch (error) {
-            dispatch(setAuthErrorAC(error.message));
-        }
-        finally {
-            dispatch(setAuthIsLoadingAC(false));
-        }
+        dispatch(handleSubmitThunk(data, onAuthSuccess, navigate, register));
     }
 
     return (
         <div className='container'>
-            <Header title='Регистрация'/>
+            <Title title='Регистрация'/>
             <form className='form' onSubmit={handleSubmit}>
                 <div className='form-group'>
                     <label htmlFor="email">E-mail</label>

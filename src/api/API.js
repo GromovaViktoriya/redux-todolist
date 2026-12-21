@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const todosApi = axios.create({
+export const todosApi = axios.create({
     baseURL: import.meta.env.VITE_BASE_URL,
     headers: {
         'Accept': 'application/json',

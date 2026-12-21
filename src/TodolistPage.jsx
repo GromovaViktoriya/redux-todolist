@@ -1,4 +1,4 @@
-import {Header} from "./Header.jsx";
+import {Header} from "./Title.jsx";
 import {InputTaskForm} from "./InputTaskForm.jsx";
 import {TasksList} from "./TasksList.jsx";
 import {FilterButtons} from "./FilterButtons.jsx";
@@ -20,19 +20,19 @@ export const TodolistPage = () => {
     } = useTasksApi();
 
     const deleteTask = (id) => {
-       void deleteTaskHandler(id)
+       deleteTaskHandler(id)
     }
 
     const isDoneChecked = (id) => {
-        void toggleTaskStatusHandler(id)
+        toggleTaskStatusHandler(id)
     }
 
     const editTask = (id, title) => {
-       void updateTaskHandler(id, title)
+       updateTaskHandler(id, title)
     }
 
     const deleteFinishedTasksHandler = () => {
-       void deleteFinishedTasks()
+       deleteFinishedTasks()
     }
 
     const filteredTasks = tasks.filter(task => {

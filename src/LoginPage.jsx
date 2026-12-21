@@ -1,38 +1,25 @@
 import {Link, useNavigate} from "react-router";
-import {login} from "./api/API.js";
-import {Header} from "./Header.jsx";
+import {Title} from "./Title.jsx";
 import {useDispatch, useSelector} from "react-redux";
-import {setAuthErrorAC, setAuthIsLoadingAC} from "./redux/actions.js";
+import {handleSubmitThunk} from "./redux/thunks.js";
+import {login} from "./api/API.js";
 
 export const LoginPage = ({onAuthSuccess}) => {
     const isLoading = useSelector((state) => state.auth.isLoading);
-    const error =  useSelector((state) => state.auth.error);
+    const error = useSelector((state) => state.auth.error);
     const dispatch = useDispatch();
     const navigate = useNavigate();
-
 
     const handleSubmit = async (e) => {
         e.preventDefault()
         const formData = new FormData(e.currentTarget);
         const data = Object.fromEntries(formData);
-        try {
-            dispatch(setAuthErrorAC(null));
-            dispatch(setAuthIsLoadingAC(true));
-            const res = await login(data)
-            localStorage.setItem("token", res.access_token);
-            await onAuthSuccess();
-            navigate('/todolist', { replace: true });
-        } catch (error) {
-            dispatch(setAuthErrorAC(error.message));
-        }
-        finally {
-            dispatch(setAuthIsLoadingAC(false));
-        }
+        dispatch(handleSubmitThunk(data, onAuthSuccess, navigate, login));
     }
 
     return (
         <div className='container'>
-            <Header title='Вход'/>
+            <Title title='Вход'/>
             <form className='form' onSubmit={handleSubmit}>
                 <div className='form-group'>
                     <label htmlFor="email">E-mail</label>

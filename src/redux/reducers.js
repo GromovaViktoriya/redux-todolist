@@ -25,11 +25,11 @@ export const tasksReducer = (state = initialValueTasks, action) => {
         case 'DELETE_TASK':
             return {...state, tasks: state.tasks.filter((task) => task.id !== action.payload)};
         case 'UPDATE_TASK_TITLE':
-            return {...state,
-                tasks: state.tasks.map((task) => task.id === action.payload.id ? {
-                    ...task,
-                    title: action.payload.title
-                } : task)
+            return {
+                ...state,
+                tasks: state.tasks.map((task) => task.id === action.payload.id
+                    ? {...task, title: action.payload.title}
+                    : task)
             };
         case 'TOGGLE_TASK_STATUS':
             return {
@@ -37,14 +37,15 @@ export const tasksReducer = (state = initialValueTasks, action) => {
                     ? {...task, completed: !task.completed}
                     : task)
             };
-        case 'SET_TASKS':
-            return {...state, tasks: action.payload};
         case 'DELETE_FINISHED_TASKS':
             return {...state, tasks: state.tasks.filter((task) => !action.payload.includes(task.id))};
+
+        case 'FETCH_START':
+            return {...state, isLoading: true, error: null};
+        case 'FETCH_SUCCESS':
+            return {...state, isLoading: false, tasks: action.payload};
         case 'SET_ERROR':
-            return {...state, error: action.payload};
-        case 'SET_IS_LOADING':
-            return {...state, isLoading: action.payload};
+            return {...state, isLoading: false, error: action.payload};
         default:
             return state;
     }

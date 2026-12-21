@@ -1,4 +1,4 @@
-import {Header} from "./Title.jsx";
+import {Title} from "./Title.jsx";
 import {InputTaskForm} from "./InputTaskForm.jsx";
 import {TasksList} from "./TasksList.jsx";
 import {FilterButtons} from "./FilterButtons.jsx";
@@ -45,7 +45,7 @@ export const TodolistPage = () => {
 
     return (
         <div className='container'>
-            <Header title='Мой To-Do-list'/>
+            <Title title='Мой To-Do-list'/>
             <InputTaskForm createTaskHandler={createTaskHandler}/>
             {isLoading
                 ? <p className='loading'>Загрузка...</p>

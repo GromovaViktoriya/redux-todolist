@@ -11,7 +11,8 @@ function App() {
     const username = useSelector((state) => state.auth.username);
     const isAuth = useSelector((state) => state.auth.isAuth);
     const isCheckingAuth = useSelector((state) => state.auth.isCheckingAuth);
-    const error = useSelector((state) => state.auth.error);
+    const authError = useSelector((state) => state.auth.error);
+    const tasksError = useSelector((state) => state.tasks.error);
     const dispatch = useDispatch();
 
     const navigate = useNavigate();
@@ -43,10 +44,14 @@ function App() {
         <div className='app'>
             <header className='app-header'>
                 {isAuth && <button onClick={handleLogout}>Выйти из аккаунта</button>}
-                {isAuth && <button onClick={handleFetchTasks}>Загрузить данные</button>}
+                {isAuth && (
+                    tasksError
+                        ? <button onClick={handleFetchTasks}>Повторить запрос</button>
+                        : <button onClick={handleFetchTasks}>Загрузить данные</button>
+                )}
             </header>
             {isAuth && username && <p>Добро пожаловать, {username}!</p>}
-            {error && <p className='error-message'>{error}</p>}
+            {authError && <p className='error-message'>{authError}</p>}
             <Routing isAuth={isAuth} onAuthSuccess={getMe}/>
         </div>
     )
